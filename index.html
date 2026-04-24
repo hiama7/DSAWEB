@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zero-to-Hero DSA — C & C++</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --bg2: #16161e;
+    --bg3: #1e1e2a;
+    --bg4: #252533;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8e8f0;
+    --text2: #9898b0;
+    --text3: #5a5a78;
+    --purple: #8b77e8;
+    --purple-light: #b8adf5;
+    --purple-bg: rgba(139,119,232,0.12);
+    --teal: #3ecfaa;
+    --teal-bg: rgba(62,207,170,0.1);
+    --amber: #f5a623;
+    --amber-bg: rgba(245,166,35,0.1);
+    --red: #e85c5c;
+    --red-bg: rgba(232,92,92,0.1);
+    --blue: #5ba4f5;
+    --blue-bg: rgba(91,164,245,0.1);
+    --green: #6bcf7f;
+    --green-bg: rgba(107,207,127,0.1);
+    --coral: #f5826a;
+    --coral-bg: rgba(245,130,106,0.1);
+    --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar {
+    width: 280px; min-width: 280px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .main { flex: 1; overflow-y: auto; }
+
+  /* ── Sidebar header ── */
+  .sidebar-header {
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 0.75rem; }
+  .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--purple-bg); border: 1px solid var(--purple);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text { font-size: 14px; font-weight: 600; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .progress-wrap {
+    background: var(--bg3); border-radius: 4px; height: 4px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 4px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--purple), var(--teal));
+    transition: width 0.4s ease;
+  }
+  .progress-label { font-size: 11px; color: var(--text3); margin-top: 5px; }
+
+  /* ── Sidebar nav ── */
+  .sidebar-nav { flex: 1; overflow-y: auto; padding: 0.75rem 0; }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .phase-group { margin-bottom: 4px; }
+  .phase-btn {
+    width: 100%; padding: 8px 1.25rem;
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none; cursor: pointer;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--text3); text-transform: uppercase;
+    transition: color 0.15s;
+  }
+  .phase-btn:hover { color: var(--text2); }
+  .phase-btn.active { color: var(--purple-light); }
+  .phase-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text3); flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .phase-btn.active .phase-dot { background: var(--purple); }
+  .phase-chevron { margin-left: auto; font-size: 10px; transition: transform 0.2s; }
+  .phase-btn.open .phase-chevron { transform: rotate(90deg); }
+
+  .week-list { overflow: hidden; }
+  .week-item {
+    padding: 7px 1.25rem 7px 2.5rem;
+    cursor: pointer; font-size: 12px; color: var(--text2);
+    display: flex; align-items: center; gap: 8px;
+    transition: background 0.1s, color 0.1s;
+    border-radius: 0;
+  }
+  .week-item:hover { background: var(--bg3); color: var(--text); }
+  .week-item.active {
+    background: var(--purple-bg); color: var(--purple-light);
+    border-right: 2px solid var(--purple);
+  }
+  .week-num-badge {
+    font-size: 10px; font-family: var(--mono);
+    color: var(--text3); min-width: 28px;
+  }
+  .week-item.active .week-num-badge { color: var(--purple); }
+
+  /* ── Sidebar footer ── */
+  .sidebar-footer {
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+  .cheat-btn {
+    width: 100%; padding: 8px; border-radius: 8px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text2); font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .cheat-btn:hover { background: var(--bg4); color: var(--text); border-color: var(--purple); }
+
+  /* ── Main content ── */
+  .content { max-width: 900px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+
+  /* ── Module header ── */
+  .module-header { margin-bottom: 2rem; }
+  .module-breadcrumb { font-size: 11px; color: var(--text3); margin-bottom: 0.5rem; letter-spacing: 0.05em; }
+  .module-title { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 0.5rem; }
+  .module-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10px; font-weight: 600; padding: 3px 10px;
+    border-radius: 20px; letter-spacing: 0.04em;
+  }
+  .tag-c { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(91,164,245,0.2); }
+  .tag-cpp { background: var(--green-bg); color: var(--green); border: 1px solid rgba(107,207,127,0.2); }
+  .tag-math { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+
+  /* ── Section cards ── */
+  .section-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .section-card:hover { border-color: var(--border2); }
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 0.75rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-icon {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .s1 .section-label { color: var(--amber); }
+  .s1 .section-icon { background: var(--amber-bg); color: var(--amber); }
+  .s2 .section-label { color: var(--teal); }
+  .s2 .section-icon { background: var(--teal-bg); color: var(--teal); }
+  .s3 .section-label { color: var(--blue); }
+  .s3 .section-icon { background: var(--blue-bg); color: var(--blue); }
+  .s4 .section-label { color: var(--green); }
+  .s4 .section-icon { background: var(--green-bg); color: var(--green); }
+  .s5 .section-label { color: var(--purple-light); }
+  .s5 .section-icon { background: var(--purple-bg); color: var(--purple-light); }
+  .s6 .section-label { color: var(--coral); }
+  .s6 .section-icon { background: var(--coral-bg); color: var(--coral); }
+
+  .section-text { font-size: 14px; color: var(--text2); line-height: 1.75; }
+  .section-text strong { color: var(--text); font-weight: 600; }
+
+  /* ── Visual / code blocks ── */
+  .visual-block {
+    background: var(--bg); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 1rem 1.25rem;
+    font-family: var(--mono); font-size: 12px; color: var(--teal);
+    line-height: 1.9; white-space: pre; overflow-x: auto;
+    margin-top: 0.75rem;
+  }
+  .code-wrap { position: relative; margin-top: 0.75rem; }
+  .code-block {
+    background: var(--bg); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 1rem 1.25rem;
+    font-family: var(--mono); font-size: 12px; color: #c9d1d9;
+    line-height: 1.8; white-space: pre; overflow-x: auto;
+  }
+  .copy-btn {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text3); font-size: 11px; padding: 4px 10px;
+    border-radius: 6px; cursor: pointer; transition: all 0.15s;
+    font-family: var(--sans);
+  }
+  .copy-btn:hover { color: var(--text); background: var(--bg4); }
+  .copy-btn.copied { color: var(--teal); border-color: var(--teal); }
+  .stl-block {
+    background: var(--bg); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 0.85rem 1.25rem;
+    font-family: var(--mono); font-size: 12px; color: var(--green);
+    line-height: 1.8; white-space: pre-wrap; margin-top: 0.75rem;
+  }
+
+  /* ── Problem grid ── */
+  .prob-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 0.75rem; }
+  .prob-col { border-radius: 10px; padding: 1rem; border: 1px solid var(--border); }
+  .prob-easy { background: var(--teal-bg); border-color: rgba(62,207,170,0.2); }
+  .prob-med { background: var(--amber-bg); border-color: rgba(245,166,35,0.2); }
+  .prob-hard { background: var(--red-bg); border-color: rgba(232,92,92,0.2); }
+  .prob-title { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 10px; text-transform: uppercase; }
+  .prob-easy .prob-title { color: var(--teal); }
+  .prob-med .prob-title { color: var(--amber); }
+  .prob-hard .prob-title { color: var(--red); }
+  .prob-item {
+    font-size: 12px; color: var(--text2); padding: 5px 0;
+    border-bottom: 1px solid var(--border); line-height: 1.45;
+  }
+  .prob-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+  /* ── Patterns ── */
+  .pattern-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 0.75rem; }
+  .pattern-chip {
+    font-size: 12px; font-weight: 500; padding: 5px 14px;
+    border-radius: 20px; background: var(--purple-bg);
+    color: var(--purple-light); border: 1px solid rgba(139,119,232,0.25);
+  }
+
+  /* ── Complexity cheat sheet ── */
+  .cheat-header { margin-bottom: 1.5rem; }
+  .cheat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cheat-table th {
+    text-align: left; padding: 10px 16px;
+    background: var(--bg3); color: var(--text3);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    border-bottom: 1px solid var(--border2);
+  }
+  .cheat-table td { padding: 9px 16px; border-bottom: 1px solid var(--border); color: var(--text2); }
+  .cheat-table tr:last-child td { border-bottom: none; }
+  .cheat-table tr:hover td { background: var(--bg3); }
+  .tc { font-family: var(--mono); color: var(--purple-light) !important; }
+  .sc { font-family: var(--mono); color: var(--teal) !important; }
+
+  /* ── Nav buttons ── */
+  .nav-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 1.5rem; border-top: 1px solid var(--border); margin-top: 0.5rem;
+  }
+  .nav-btn {
+    padding: 8px 20px; border-radius: 8px; font-size: 13px;
+    border: 1px solid var(--border2); background: var(--bg2);
+    color: var(--text2); cursor: pointer; transition: all 0.15s;
+  }
+  .nav-btn:hover { background: var(--bg3); color: var(--text); border-color: var(--purple); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .nav-count { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+  /* ── Syntax highlighting helpers ── */
+  .kw { color: #ff79c6; }
+  .fn { color: #50fa7b; }
+  .cm { color: #6272a4; }
+  .st { color: #f1fa8c; }
+  .nm { color: #bd93f9; }
+  .ty { color: #8be9fd; }
+
+  /* ── Scrollbar ── */
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-track { background: var(--bg); }
+  .main::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .prob-grid { grid-template-columns: 1fr; }
+    .content { padding: 1rem 1rem 3rem; }
+  }
+
+  /* ── Gemini Chatbot ── */
+  .chat-fab {
+    position: fixed; bottom: 28px; right: 28px; z-index: 1000;
+    width: 58px; height: 58px; border-radius: 50%;
+    background: linear-gradient(135deg, #8b77e8, #3ecfaa);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 24px rgba(139,119,232,0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: fabPulse 2s infinite;
+  }
+  .chat-fab:hover { transform: scale(1.1); box-shadow: 0 6px 32px rgba(139,119,232,0.6); }
+  .chat-fab.active { animation: none; }
+  .chat-fab svg { width: 26px; height: 26px; fill: white; }
+  @keyframes fabPulse {
+    0%, 100% { box-shadow: 0 4px 24px rgba(139,119,232,0.4); }
+    50% { box-shadow: 0 4px 32px rgba(62,207,170,0.6); }
+  }
+
+  .chat-panel {
+    position: fixed; bottom: 100px; right: 28px; z-index: 999;
+    width: 420px; height: 560px;
+    background: rgba(22,22,30,0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    display: flex; flex-direction: column;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.5);
+    transform: translateY(20px) scale(0.95);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    overflow: hidden;
+  }
+  .chat-panel.open {
+    opacity: 1; pointer-events: all;
+    transform: translateY(0) scale(1);
+  }
+
+  .chat-header {
+    padding: 16px 20px; display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(30,30,42,0.6);
+  }
+  .chat-header-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, rgba(139,119,232,0.2), rgba(62,207,170,0.2));
+    border: 1px solid rgba(139,119,232,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .chat-header-text h3 {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    margin: 0;
+  }
+  .chat-header-text span {
+    font-size: 11px; color: var(--teal);
+  }
+  .chat-close {
+    margin-left: auto; background: none; border: none;
+    color: var(--text3); font-size: 20px; cursor: pointer;
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .chat-close:hover { background: var(--bg3); color: var(--text); }
+
+  .chat-context-bar {
+    padding: 8px 20px; font-size: 11px; color: var(--text3);
+    background: rgba(139,119,232,0.06);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .chat-context-bar .ctx-topic {
+    color: var(--purple-light); font-weight: 600;
+  }
+
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .chat-msg {
+    max-width: 88%; padding: 10px 14px;
+    border-radius: 12px; font-size: 13px;
+    line-height: 1.6; word-wrap: break-word;
+  }
+  .chat-msg.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, rgba(139,119,232,0.25), rgba(139,119,232,0.15));
+    border: 1px solid rgba(139,119,232,0.3);
+    color: var(--text);
+  }
+  .chat-msg.bot {
+    align-self: flex-start;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .chat-msg.bot strong { color: var(--text); }
+  .chat-msg.bot code {
+    background: var(--bg); padding: 1px 6px; border-radius: 4px;
+    font-family: var(--mono); font-size: 12px; color: var(--teal);
+  }
+  .chat-msg.bot pre {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 12px; margin: 8px 0;
+    font-family: var(--mono); font-size: 11px;
+    overflow-x: auto; white-space: pre-wrap;
+    color: #c9d1d9; line-height: 1.6;
+  }
+  .chat-msg.bot ul, .chat-msg.bot ol {
+    padding-left: 18px; margin: 6px 0;
+  }
+  .chat-msg.bot li { margin: 3px 0; }
+
+  .chat-typing {
+    align-self: flex-start;
+    padding: 10px 14px; border-radius: 12px;
+    background: var(--bg3); border: 1px solid var(--border);
+    display: flex; gap: 5px; align-items: center;
+  }
+  .chat-typing .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--purple); animation: typingDot 1.4s infinite;
+  }
+  .chat-typing .dot:nth-child(2) { animation-delay: 0.2s; }
+  .chat-typing .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingDot {
+    0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
+    30% { opacity: 1; transform: scale(1.1); }
+  }
+
+  .chat-suggestions {
+    padding: 8px 20px 4px; display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .chat-chip {
+    font-size: 11px; padding: 5px 12px; border-radius: 20px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text2); cursor: pointer; transition: all 0.15s;
+    font-family: var(--sans); white-space: nowrap;
+  }
+  .chat-chip:hover {
+    background: var(--purple-bg); border-color: var(--purple);
+    color: var(--purple-light);
+  }
+
+  .chat-input-area {
+    padding: 12px 16px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; align-items: flex-end;
+    background: rgba(30,30,42,0.6);
+  }
+  .chat-input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border2);
+    border-radius: 10px; padding: 10px 14px;
+    color: var(--text); font-size: 13px; font-family: var(--sans);
+    resize: none; max-height: 80px; min-height: 40px;
+    outline: none; transition: border-color 0.2s;
+    line-height: 1.4;
+  }
+  .chat-input:focus { border-color: var(--purple); }
+  .chat-input::placeholder { color: var(--text3); }
+  .chat-send {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, #8b77e8, #3ecfaa);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s, opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .chat-send:hover { transform: scale(1.05); }
+  .chat-send:disabled { opacity: 0.4; cursor: default; transform: none; }
+  .chat-send svg { width: 18px; height: 18px; fill: white; }
+
+  /* API key setup screen */
+  .chat-setup {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 32px 24px; text-align: center; gap: 16px;
+  }
+  .chat-setup-icon {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(139,119,232,0.15), rgba(62,207,170,0.15));
+    border: 1px solid rgba(139,119,232,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .chat-setup h3 { font-size: 16px; color: var(--text); margin: 0; }
+  .chat-setup p { font-size: 12px; color: var(--text3); margin: 0; line-height: 1.5; }
+  .chat-setup input {
+    width: 100%; padding: 10px 14px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--border2);
+    color: var(--text); font-size: 13px; font-family: var(--sans);
+    outline: none; transition: border-color 0.2s;
+  }
+  .chat-setup input:focus { border-color: var(--purple); }
+  .chat-setup input::placeholder { color: var(--text3); }
+  .chat-setup-btn {
+    width: 100%; padding: 10px; border-radius: 10px;
+    background: linear-gradient(135deg, #8b77e8, #3ecfaa);
+    border: none; color: white; font-size: 13px;
+    font-weight: 600; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s;
+  }
+  .chat-setup-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(139,119,232,0.4);
+  }
+  .chat-setup-link {
+    font-size: 11px; color: var(--purple-light);
+    text-decoration: none; transition: color 0.15s;
+  }
+  .chat-setup-link:hover { color: var(--teal); }
+  .chat-error {
+    font-size: 11px; color: var(--red); margin: 0;
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .chat-panel {
+      width: calc(100vw - 20px); right: 10px; bottom: 90px;
+      height: 70vh;
+    }
+    .chat-fab { bottom: 20px; right: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">&#9670;</div>
+        <div>
+          <div class="logo-text">DSA Zero-to-Hero</div>
+          <div class="logo-sub">C &amp; C++ · BTech / FAANG</div>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progressBar" style="width:5%"></div>
+      </div>
+      <div class="progress-label" id="progressLabel">Week 1 of 20</div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer">
+      <button class="cheat-btn" onclick="showCheatSheet()">&#9776; Complexity Cheat Sheet</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="content" id="mainContent"></div>
+  </main>
+</div>
+
+<!-- Gemini Chatbot FAB -->
+<button class="chat-fab" id="chatFab" onclick="toggleChat()" title="Ask Gemini AI">
+  <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12z"/><path d="M7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/></svg>
+</button>
+
+<!-- Gemini Chat Panel -->
+<div class="chat-panel" id="chatPanel">
+  <div class="chat-header">
+    <div class="chat-header-icon">✦</div>
+    <div class="chat-header-text">
+      <h3>Gemini DSA Tutor</h3>
+      <span>AI-powered · Context-aware</span>
+    </div>
+    <button class="chat-close" onclick="toggleChat()" title="Close">✕</button>
+  </div>
+  <div class="chat-context-bar" id="chatContextBar">
+    📘 Studying: <span class="ctx-topic" id="chatTopic">Time & Space Complexity</span>
+  </div>
+  <div id="chatBody"></div>
+</div>
+
+<script>
+const phases = [
+  {
+    id:0, label:"Phase 1 — Foundations", color:"#8b77e8",
+    modules:[
+      {
+        week:1, title:"Time & Space Complexity", tags:["C","Math"],
+        math:"Big O notation formalises the growth rate of an algorithm's resource usage. Formally, <strong>f(n) = O(g(n))</strong> means ∃ c,n₀ such that f(n) ≤ c·g(n) ∀ n ≥ n₀. This lets us compare algorithms independently of hardware. Key classes: O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ) &lt; O(n!). Space complexity counts auxiliary memory, not input size.",
+        visual:`Runtime growth (n = 1,000):
+O(1)       →          1 op
+O(log n)   →         ~10 ops
+O(n)       →      1,000 ops
+O(n log n) →    ~10,000 ops
+O(n²)      →  1,000,000 ops
+O(2ⁿ)      → 10^301 ops  ← never use this!`,
+        code:`// O(n) — single loop
+for (int i = 0; i < n; i++) sum += a[i];
+
+// O(n²) — nested loop
+for (int i = 0; i < n; i++)
+  for (int j = 0; j < n; j++)
+    if (a[i] == a[j]) count++;
+
+// O(log n) — halving the search space
+int lo = 0, hi = n - 1;
+while (lo <= hi) {
+  int mid = lo + (hi - lo) / 2;  // avoid overflow!
+  if (a[mid] == target) return mid;
+  else if (a[mid] < target) lo = mid + 1;
+  else hi = mid - 1;
+}`,
+        stl:`// Benchmark with <chrono> in C++
+#include <chrono>
+auto t1 = std::chrono::high_resolution_clock::now();
+// ... your code ...
+auto t2 = std::chrono::high_resolution_clock::now();
+auto us = std::chrono::duration_cast<std::chrono::microseconds>(t2-t1).count();
+std::cout << us << " microseconds\\n";`,
+        easy:["Identify time complexity of a given loop nest","Calculate space complexity of a recursive function","Simplify 3n² + 7n + 2 to its Big-O class"],
+        medium:["Prove bubble sort is O(n²) worst-case and O(n) best-case","Analyse space complexity of merge sort's call stack","Compare iterative vs recursive Fibonacci — time and space"],
+        hard:["Tight analysis of randomised quicksort expected case","Prove Master Theorem for T(n) = 2T(n/2) + O(n)","Amortised analysis of dynamic array doubling strategy"],
+        patterns:["Big-O estimation","Amortised analysis","Recurrence solving"]
+      },
+      {
+        week:2, title:"Recursion & Master Theorem", tags:["C","Math"],
+        math:"Master Theorem: for T(n) = aT(n/b) + f(n), compare f(n) to n^log_b(a). <strong>Case 1:</strong> f(n) = O(n^(log_b a − ε)) → T(n) = Θ(n^log_b a). <strong>Case 2:</strong> f(n) = Θ(n^log_b a) → T(n) = Θ(n^log_b a · log n). <strong>Case 3:</strong> f(n) = Ω(n^(log_b a + ε)) → T(n) = Θ(f(n)). Merge sort: a=2, b=2, f(n)=O(n) → Case 2 → O(n log n).",
+        visual:`Recursion tree for fib(4) — naive O(2ⁿ):
+              fib(4)
+            /        \\
+        fib(3)       fib(2)
+        /    \\       /    \\
+    fib(2)  fib(1) fib(1) fib(0)
+    /    \\
+fib(1)  fib(0)
+
+With memoisation → each fib(k) computed ONCE → O(n)`,
+        code:`// Classic: factorial — O(n) time, O(n) stack space
+int fact(int n) {
+  if (n <= 1) return 1;       // base case
+  return n * fact(n - 1);     // recursive step
+}
+
+// Memoised Fibonacci — O(n) time + O(n) space
+int memo[1001];
+memset(memo, -1, sizeof(memo));
+int fib(int n) {
+  if (n <= 1) return n;
+  if (memo[n] != -1) return memo[n];
+  return memo[n] = fib(n-1) + fib(n-2);
+}
+
+// Tail-recursive power: x^n in O(log n)
+long long power(long long x, int n, long long acc) {
+  if (n == 0) return acc;
+  if (n % 2 == 0) return power(x*x, n/2, acc);
+  return power(x, n-1, acc*x);
+}`,
+        stl:`// C++14 recursive lambda with memoisation
+#include <unordered_map>
+#include <functional>
+std::unordered_map<int,int> dp;
+std::function<int(int)> fib = [&](int n) -> int {
+  if (n <= 1) return n;
+  if (dp.count(n)) return dp[n];
+  return dp[n] = fib(n-1) + fib(n-2);
+};`,
+        easy:["Write recursive power function xⁿ in O(log n)","Print all digits of a number in reverse using recursion","Compute GCD recursively (Euclid's algorithm)"],
+        medium:["Tower of Hanoi — explain recurrence T(n) = 2T(n-1)+1 and solve","Count all paths in an m×n grid (top-left to bottom-right)","Flatten a nested array using recursion"],
+        hard:["Josephus problem — O(n) closed form derivation","Recursive regex matcher supporting '.' and '*'","Ackermann function — why it isn't primitive recursive"],
+        patterns:["Divide & Conquer","Memoisation","Tail recursion"]
+      },
+      {
+        week:3, title:"Backtracking", tags:["C","Math"],
+        math:"Backtracking is systematic constraint-satisfying search over a decision tree with branching factor <strong>b</strong> and depth <strong>d</strong>, giving O(bᵈ) worst case. Pruning cuts subtrees early, dramatically reducing actual nodes visited. N-Queens has 92 solutions for n=8 from 8^8 ≈ 16M candidates — backtracking prunes to ~2,057 nodes actually visited.",
+        visual:`N-Queens state space pruning (n=4):
+Row 0: place Q in column 0,1,2,3
+Row 0 → col 0:
+  Row 1 → col 0? SKIP (same col)
+  Row 1 → col 1? SKIP (diagonal clash)
+  Row 1 → col 2: OK → ...
+    Row 2 → all blocked → BACKTRACK ✗
+  Row 1 → col 3: OK → ...
+    Row 2 → col 1: OK → Row 3 → col 3: OK ✓ [1,3,0,2]`,
+        code:`// N-Queens — complete C implementation
+#define N 8
+int board[N][N];
+
+int isSafe(int row, int col) {
+  int i, j;
+  for (i = 0; i < row; i++)           // check column
+    if (board[i][col]) return 0;
+  for (i=row-1, j=col-1; i>=0&&j>=0; i--,j--)  // upper-left diag
+    if (board[i][j]) return 0;
+  for (i=row-1, j=col+1; i>=0&&j<N; i--,j++)   // upper-right diag
+    if (board[i][j]) return 0;
+  return 1;
+}
+
+void solve(int row) {
+  if (row == N) { printSolution(); return; }
+  for (int col = 0; col < N; col++) {
+    if (isSafe(row, col)) {
+      board[row][col] = 1;
+      solve(row + 1);
+      board[row][col] = 0;  // BACKTRACK — undo choice
+    }
+  }
+}`,
+        stl:`// C++ — use vector<int> for board (1D, idx = queen col per row)
+#include <vector>
+#include <algorithm>
+std::vector<int> queens(N);
+// Generate all permutations as baseline (no constraint):
+std::iota(queens.begin(), queens.end(), 0);
+do {
+  if (isValidPlacement(queens)) printQueens(queens);
+} while (std::next_permutation(queens.begin(), queens.end()));
+// Better: proper backtracking with the isSafe check above`,
+        easy:["Print all subsets of {1,2,3}","Generate all permutations of a string","Palindrome partitioning of a string"],
+        medium:["Sudoku solver using backtracking","Word search in a 2D grid","Combination sum — all subsets summing to target"],
+        hard:["Hamiltonian path in a graph","Cryptarithmetic: SEND + MORE = MONEY","Solve constraint satisfaction with arc-consistency (AC-3)"],
+        patterns:["Pruning","State-space search","Constraint propagation"]
+      },
+      {
+        week:4, title:"Bit Manipulation", tags:["C","Math"],
+        math:"Integers in memory are 32/64-bit binary. Bitwise ops work in <strong>O(1)</strong> on modern CPUs. Key identities: x & (x−1) clears the lowest set bit. x & (−x) isolates the lowest set bit. x ^ x = 0, x ^ 0 = x. These identities power O(log n) algorithms that would otherwise be O(n). Hamming weight (popcount) is O(k) where k = number of set bits.",
+        visual:`x  = 12 → 0000 1100
+x-1= 11 → 0000 1011
+x & (x-1) → 0000 1000  ← lowest set bit cleared
+
+Check bit i :  (x >> i) & 1
+Set bit i   :  x | (1 << i)
+Clear bit i :  x & ~(1 << i)
+Toggle bit i:  x ^ (1 << i)
+Lowest set  :  x & (-x)
+Power of 2? :  n > 0 && !(n & (n-1))`,
+        code:`// Count set bits — Brian Kernighan's algorithm O(k)
+int countBits(int n) {
+  int count = 0;
+  while (n) { n &= (n - 1); count++; }
+  return count;
+}
+
+// Swap two integers without a temp variable
+void swap(int *a, int *b) { *a^=*b; *b^=*a; *a^=*b; }
+
+// Find the single non-duplicate — XOR cancels pairs
+int findSingle(int a[], int n) {
+  int res = 0;
+  for (int i = 0; i < n; i++) res ^= a[i];
+  return res;
+}
+
+// Reverse bits of a 32-bit integer
+unsigned reverseBits(unsigned n) {
+  unsigned r = 0;
+  for (int i = 0; i < 32; i++) {
+    r = (r << 1) | (n & 1);
+    n >>= 1;
+  }
+  return r;
+}`,
+        stl:`// C++ built-ins — use these in competitive programming
+#include <bitset>
+std::bitset<32> b(n);
+b.count();              // popcount — O(1) in hardware
+__builtin_popcount(n);  // GCC intrinsic, O(1)
+__builtin_clz(n);       // count leading zeros
+__builtin_ctz(n);       // count trailing zeros
+// Bitmask DP: use int as set of up to 20 elements
+// visited |= (1 << node);   // add to set
+// visited & (1 << node);    // check membership`,
+        easy:["Check if the nth bit of an integer is set","Count the number of 1-bits in an integer","Determine if a number is odd using bitwise AND"],
+        medium:["Find two non-repeating numbers where all others appear twice","Number of bits to flip to convert A to B","Subsets using bitmask enumeration"],
+        hard:["Maximum AND/XOR of any two elements in an array","Bitmask DP: minimum cost to visit all cities (TSP)","Find missing and repeating number in O(n) time O(1) space"],
+        patterns:["Bitmask DP","XOR tricks","Power-of-2 checks"]
+      }
+    ]
+  },
+  {
+    id:1, label:"Phase 2 — Linear DS", color:"#3ecfaa",
+    modules:[
+      {
+        week:5, title:"Arrays & Pointers", tags:["C","C++"],
+        math:"An array of n elements of type T occupies <strong>n × sizeof(T)</strong> contiguous bytes. Element access is O(1) via base_address + i × sizeof(T). Insertion/deletion at index i costs O(n−i) shifts. 2D arrays are stored in row-major order: arr[i][j] lives at base + (i×cols + j) × sizeof(T). Pointer arithmetic is just scaled integer addition.",
+        visual:`int a[5] = {10, 20, 30, 40, 50};
+
+Addr:  0x1000  0x1004  0x1008  0x100C  0x1010
+Val:     10      20      30      40      50
+          ↑
+        a (base pointer, a == &a[0])
+
+a + 2  → 0x1008
+*(a+2) → 30  (same as a[2])
+
+2D row-major: arr[2][3] on a 4×5 grid
+→ base + (2×5 + 3) × sizeof(int) = base + 52`,
+        code:`// Pointer arithmetic walkthrough
+int a[] = {10, 20, 30, 40, 50};
+int *p = a;
+printf("%d\\n", *(p + 2));   // prints 30
+
+// Dynamic 2D array allocation
+int **mat = (int**)malloc(r * sizeof(int*));
+for (int i = 0; i < r; i++)
+  mat[i] = (int*)malloc(c * sizeof(int));
+// Use: mat[i][j]
+// Free: first each row, then the pointer array
+for (int i = 0; i < r; i++) free(mat[i]);
+free(mat);
+
+// Sliding window maximum sum — O(n)
+int maxSumWindow(int a[], int n, int k) {
+  int sum = 0, maxSum;
+  for (int i = 0; i < k; i++) sum += a[i];
+  maxSum = sum;
+  for (int i = k; i < n; i++) {
+    sum += a[i] - a[i - k];
+    if (sum > maxSum) maxSum = sum;
+  }
+  return maxSum;
+}`,
+        stl:`#include <vector>
+#include <array>
+std::vector<int> v = {1, 2, 3};
+v.push_back(4);           // amortised O(1)
+v.size(); v[i];           // O(1)
+v.insert(v.begin()+i, x); // O(n)
+v.erase(v.begin()+i);     // O(n)
+
+// Fixed-size — no heap allocation
+std::array<int, 5> arr = {1, 2, 3, 4, 5};
+
+// C++20 span — non-owning view over contiguous data
+#include <span>
+void process(std::span<int> s) { for (int x : s) ... }`,
+        easy:["Reverse an array in-place","Find the maximum and minimum element","Check if an array is sorted"],
+        medium:["Two Sum — find pair with given sum in O(n)","Maximum subarray sum (Kadane's algorithm)","Rotate array by k positions in O(n) time O(1) space"],
+        hard:["Trapping rainwater — O(n) two-pointer solution","Minimum window substring","Median of two sorted arrays in O(log(m+n))"],
+        patterns:["Sliding Window","Two Pointers","Prefix Sums"]
+      },
+      {
+        week:6, title:"Dynamic Memory & malloc", tags:["C"],
+        math:"Heap memory is managed by the OS via sbrk()/mmap(). <strong>malloc(n)</strong> returns a pointer to n bytes of uninitialized memory. Time: O(1) amortised (buddy system or slab allocator internally). Each allocation has ~16 bytes overhead for metadata. Memory leaks = allocated memory never freed → gradual virtual address space exhaustion. Valgrind detects leaks at runtime.",
+        visual:`Process memory layout (virtual address space):
+┌──────────────────────┐  ← High addresses
+│       Stack ↓        │  local vars, function call frames
+├──────────────────────┤
+│       (gap)          │  grows dynamically
+├──────────────────────┤
+│       Heap  ↑        │  malloc / new live here
+├──────────────────────┤
+│   BSS (uninit data)  │  global/static uninitialized
+│   Data (init data)   │  global/static initialized
+├──────────────────────┤
+│       Text           │  your compiled code
+└──────────────────────┘  ← Low addresses (0x400000 typically)`,
+        code:`// Safe malloc — never ignore NULL return
+void *safe_malloc(size_t n) {
+  void *p = malloc(n);
+  if (!p) { fprintf(stderr, "Out of memory\\n"); exit(1); }
+  return p;
+}
+
+// Dynamic array with automatic doubling (like std::vector)
+typedef struct {
+  int *data;
+  int size, cap;
+} DynArray;
+
+void push(DynArray *arr, int val) {
+  if (arr->size == arr->cap) {
+    arr->cap = arr->cap ? arr->cap * 2 : 4;
+    arr->data = realloc(arr->data, arr->cap * sizeof(int));
+    if (!arr->data) { fprintf(stderr, "OOM\\n"); exit(1); }
+  }
+  arr->data[arr->size++] = val;
+}
+
+// ALWAYS free and NULL the pointer
+void destroy(DynArray *arr) {
+  free(arr->data);
+  arr->data = NULL;
+  arr->size = arr->cap = 0;
+}`,
+        stl:`// C++: prefer RAII — resources freed automatically
+#include <memory>
+// unique_ptr — sole ownership, auto-freed
+std::unique_ptr<int[]> arr(new int[n]);
+arr[i] = 42;  // no manual free needed!
+
+// shared_ptr — reference-counted shared ownership
+std::shared_ptr<int> p = std::make_shared<int>(42);
+
+// std::vector IS a dynamic array — just use it
+std::vector<int> v;
+v.reserve(100);   // pre-allocate without changing size
+v.resize(50, 0);  // resize with default value`,
+        easy:["Allocate and free a 1D integer array","Allocate a struct on the heap and access its fields","Create and free a dynamically allocated string"],
+        medium:["Implement a dynamic array (with push/pop/resize) in C","Use valgrind to detect and fix memory leaks","Implement a simple memory pool allocator"],
+        hard:["Implement malloc/free using a segregated free list","Implement garbage collection via reference counting in C","Write a thread-safe bump allocator"],
+        patterns:["Memory pooling","RAII","Smart pointers"]
+      },
+      {
+        week:7, title:"Singly Linked List", tags:["C","C++"],
+        math:"A singly linked list stores n nodes, each with a data field and a <strong>next</strong> pointer. Insertion/deletion at the <em>head</em>: O(1). At the tail (without a tail pointer): O(n). Search: O(n). Space: O(n) for data + O(n) for n pointers. No cache locality — each node is individually heap-allocated (cache misses hurt performance vs arrays).",
+        visual:`HEAD
+  │
+  ▼
+[10|→] ──→ [20|→] ──→ [30|→] ──→ [40|NULL]
+
+Insert node (5) at HEAD — O(1):
+new→[5|→] ──→ [10|→] ──→ [20|→] ──→ ...
+↑ new HEAD
+
+Delete node 20 — O(n) to find, O(1) to remove:
+[10|→] ──────────────→ [30|→] ──→ ...
+        (skip 20, free its memory)`,
+        code:`typedef struct Node {
+  int data;
+  struct Node *next;
+} Node;
+
+Node *createNode(int val) {
+  Node *n = malloc(sizeof(Node));
+  n->data = val; n->next = NULL;
+  return n;
+}
+
+// Insert at head — O(1)
+void insertHead(Node **head, int val) {
+  Node *n = createNode(val);
+  n->next = *head;
+  *head = n;
+}
+
+// Reverse a linked list in-place — O(n) time O(1) space
+Node *reverse(Node *head) {
+  Node *prev = NULL, *curr = head, *nxt;
+  while (curr) {
+    nxt = curr->next;
+    curr->next = prev;
+    prev = curr;
+    curr = nxt;
+  }
+  return prev;  // new head
+}
+
+// Floyd's cycle detection — O(n) time O(1) space
+int hasCycle(Node *head) {
+  Node *slow = head, *fast = head;
+  while (fast && fast->next) {
+    slow = slow->next;
+    fast = fast->next->next;
+    if (slow == fast) return 1;
+  }
+  return 0;
+}`,
+        stl:`#include <forward_list>   // singly linked
+#include <list>            // doubly linked
+std::forward_list<int> fl = {1, 2, 3};
+fl.push_front(0);
+fl.pop_front();
+fl.insert_after(fl.begin(), 99);
+// No O(1) size() — use std::distance(fl.begin(),fl.end())
+
+std::list<int> l = {1, 2, 3};
+l.push_front(0); l.push_back(4);
+auto it = std::find(l.begin(), l.end(), 2);
+l.erase(it);  // O(1) given iterator`,
+        easy:["Print all nodes of a linked list","Count the number of nodes","Insert a node at a given position (0-indexed)"],
+        medium:["Detect a cycle using Floyd's Tortoise & Hare","Find the middle node in one pass","Merge two sorted linked lists"],
+        hard:["Reverse nodes in k-group","Copy a list with random pointers in O(n) time O(1) space","LRU cache using hash map + doubly linked list"],
+        patterns:["Fast & Slow Pointers","In-place reversal","Dummy head node trick"]
+      },
+      {
+        week:8, title:"Doubly & Circular Lists", tags:["C","C++"],
+        math:"A doubly linked list adds a <strong>prev</strong> pointer — deletion at any node given its pointer becomes O(1) instead of O(n) for singly linked. Space overhead doubles for pointers: 2n pointer slots. A circular list connects the tail back to the head — useful for round-robin schedulers and O(1) deque implementations.",
+        visual:`Doubly Linked List:
+NULL ←─ [10|↔] ↔ [20|↔] ↔ [30|↔] ─→ NULL
+Delete node 20 given its pointer — O(1):
+NULL ←─ [10|↔] ↔ [30|↔] ─→ NULL  (free node 20)
+
+Circular Singly Linked:
+[10|→] ──→ [20|→] ──→ [30|→]
+  ↑___________________________↑
+
+Circular Doubly (used internally by std::list):
+SENTINEL ↔ [A] ↔ [B] ↔ [C] ↔ SENTINEL`,
+        code:`typedef struct DNode {
+  int data;
+  struct DNode *prev, *next;
+} DNode;
+
+// Delete a node given only its pointer — O(1)
+void deleteNode(DNode **head, DNode *del) {
+  if (!*head || !del) return;
+  if (*head == del) *head = del->next;
+  if (del->next) del->next->prev = del->prev;
+  if (del->prev) del->prev->next = del->next;
+  free(del);
+}
+
+// Circular list — traverse without infinite loop
+void printCircular(Node *head) {
+  if (!head) return;
+  Node *p = head;
+  do {
+    printf("%d ", p->data);
+    p = p->next;
+  } while (p != head);
+  printf("\\n");
+}`,
+        stl:`// std::deque — O(1) push/pop at both ends, O(1) random access
+#include <deque>
+std::deque<int> dq;
+dq.push_front(1); dq.push_back(2);
+dq.pop_front(); dq.pop_back();
+dq[i];  // O(1) access (unlike list)
+
+// std::list — true doubly linked list
+#include <list>
+std::list<int> l;
+l.push_front(1); l.push_back(2);
+auto it = l.begin(); std::advance(it, 2);
+l.splice(it, otherList);  // O(1) splice!`,
+        easy:["Insert at the end of a doubly linked list","Delete a node given only its pointer","Print a circular linked list without infinite loop"],
+        medium:["Flatten a multilevel doubly linked list","Convert a binary tree to doubly linked list in-place","Josephus problem using circular list"],
+        hard:["XOR linked list (space-optimised doubly linked using XOR of addresses)","Skip list with probabilistic O(log n) search","Implement std::list from scratch with iterator support"],
+        patterns:["Sentinel nodes","Bidirectional traversal","Deque patterns"]
+      },
+      {
+        week:9, title:"Stacks (LIFO)", tags:["C","C++"],
+        math:"Stack: <strong>Last In First Out</strong>. Push, pop, and peek are all O(1). Array-based: O(1) amortised, cache-friendly. Linked-list-based: O(1) worst-case, pointer overhead. Stack depth is bounded by system limits (~1 MB default → ~65,000 frames for int-only functions). Monotonic stacks enable O(n) solutions to problems naively O(n²).",
+        visual:`Array-based stack — top index tracks next free slot:
+┌───┬───┬───┬───┬───┐
+│ 5 │ 2 │ 8 │ 1 │   │  top = 3
+└───┴───┴───┴───┴───┘
+              ↑ top
+
+push(7): arr[++top] = 7  →  top = 4
+pop() : return arr[top--] →  top = 3
+
+Stack frame during recursion:
+│ fact(1)  │ ← top
+│ fact(2)  │
+│ fact(3)  │
+│ main()   │ ← bottom`,
+        code:`#define MAX_SIZE 1000
+typedef struct {
+  int data[MAX_SIZE];
+  int top;
+} Stack;
+
+void initStack(Stack *s) { s->top = -1; }
+
+void push(Stack *s, int v) {
+  if (s->top == MAX_SIZE - 1) { printf("Stack overflow!\\n"); return; }
+  s->data[++(s->top)] = v;
+}
+
+int pop(Stack *s) {
+  if (s->top == -1) { printf("Stack underflow!\\n"); return -1; }
+  return s->data[(s->top)--];
+}
+
+// Balanced parentheses — O(n)
+int isBalanced(char *str) {
+  Stack s; initStack(&s);
+  for (int i = 0; str[i]; i++) {
+    char c = str[i];
+    if (c=='('||c=='['||c=='{') push(&s, c);
+    else {
+      if (s.top == -1) return 0;
+      char top = pop(&s);
+      if ((c==')'&&top!='(')||(c==']'&&top!='[')||(c=='}'&&top!='{'))
+        return 0;
+    }
+  }
+  return s.top == -1;
+}`,
+        stl:`#include <stack>
+std::stack<int> st;
+st.push(5);
+st.top();        // peek — O(1)
+st.pop();        // remove top — O(1)
+st.empty();
+st.size();
+
+// Stack backed by vector instead of deque:
+std::stack<int, std::vector<int>> vst;
+
+// Monotonic decreasing stack — next greater element
+std::vector<int> nextGreater(std::vector<int>& a) {
+  int n = a.size();
+  std::vector<int> res(n, -1);
+  std::stack<int> idx;  // store indices
+  for (int i = 0; i < n; i++) {
+    while (!idx.empty() && a[idx.top()] < a[i]) {
+      res[idx.top()] = a[i]; idx.pop();
+    }
+    idx.push(i);
+  }
+  return res;
+}`,
+        easy:["Implement a stack using an array","Check for balanced parentheses","Reverse a string using a stack"],
+        medium:["Next greater element for each array element — O(n)","Evaluate a postfix expression","Design a Min Stack with O(1) getMin()"],
+        hard:["Largest rectangle in a histogram — O(n)","Maximal rectangle in a binary matrix","Stack that supports getMax() in O(1) with O(1) extra space"],
+        patterns:["Monotonic Stack","Expression evaluation","DFS simulation with explicit stack"]
+      },
+      {
+        week:10, title:"Queues & Deques (FIFO)", tags:["C","C++"],
+        math:"Queue: <strong>First In First Out</strong>. Enqueue and dequeue are O(1) with a circular array. Circular array avoids O(n) shifting by using modular arithmetic: <em>rear = (rear + 1) % capacity</em>. BFS on a graph with V vertices and E edges runs in O(V+E) using a queue. A deque (double-ended queue) supports O(1) push/pop at both ends — crucial for the sliding window maximum pattern.",
+        visual:`Circular Queue — avoids O(n) shift!
+Capacity = 6, front = 1, rear = 3:
+┌───┬───┬───┬───┬───┬───┐
+│   │ 5 │ 8 │ 3 │   │   │
+└───┴───┴───┴───┴───┴───┘
+      ↑           ↑
+    front        rear
+
+enqueue(7): arr[rear]=7, rear=(3+1)%6=4
+dequeue() : return arr[front], front=(1+1)%6=2
+
+BFS visit order on a graph:
+Queue: [0]
+Process 0 → enqueue neighbours [1,4]
+Process 1 → enqueue [2]
+Process 4 → enqueue [3]
+BFS order: 0, 1, 4, 2, 3`,
+        code:`#define CAP 100
+typedef struct {
+  int data[CAP];
+  int front, rear, size;
+} Queue;
+
+void initQ(Queue *q) { q->front=0; q->rear=0; q->size=0; }
+
+void enqueue(Queue *q, int v) {
+  if (q->size == CAP) { printf("Queue full!\\n"); return; }
+  q->data[q->rear] = v;
+  q->rear = (q->rear + 1) % CAP;
+  q->size++;
+}
+
+int dequeue(Queue *q) {
+  if (q->size == 0) { printf("Queue empty!\\n"); return -1; }
+  int v = q->data[q->front];
+  q->front = (q->front + 1) % CAP;
+  q->size--;
+  return v;
+}
+
+// Sliding window maximum using deque — O(n)
+// Monotonic deque stores indices, front = current max
+void maxInWindows(int a[], int n, int k) {
+  int dq[n];  // stores indices; front = dq[0], rear = dq[sz-1]
+  int front = 0, rear = -1;
+  for (int i = 0; i < n; i++) {
+    while (front <= rear && dq[front] <= i - k) front++;
+    while (front <= rear && a[dq[rear]] <= a[i]) rear--;
+    dq[++rear] = i;
+    if (i >= k - 1) printf("%d ", a[dq[front]]);
+  }
+}`,
+        stl:`#include <queue>
+#include <deque>
+std::queue<int> q;
+q.push(1); q.front(); q.back(); q.pop(); q.empty();
+
+// Priority queue (heap-based) — default max-heap
+std::priority_queue<int> pq;
+pq.push(5); pq.top(); pq.pop();
+// Min-heap:
+std::priority_queue<int,std::vector<int>,std::greater<int>> minPQ;
+
+// Deque — O(1) at both ends, O(1) random access
+std::deque<int> dq;
+dq.push_front(1); dq.push_back(2);
+dq.pop_front(); dq.pop_back(); dq[i];`,
+        easy:["Implement a queue using a circular array","Reverse the first k elements of a queue","Generate binary numbers 1 to N using a queue"],
+        medium:["Sliding window maximum using deque — O(n)","Implement a queue using two stacks","Rotten oranges — multi-source BFS"],
+        hard:["Design a hit counter supporting queries in past 300 seconds","First non-repeating character in a data stream","Minimum number of jumps to reach end of array"],
+        patterns:["BFS template","Monotonic Deque","Two-Stack Queue trick"]
+      }
+    ]
+  },
+  {
+    id:2, label:"Phase 3 — Sorting & Search", color:"#f5a623",
+    modules:[
+      {
+        week:11, title:"Binary Search & Variants", tags:["C","C++","Math"],
+        math:"Binary search on a sorted array of size n: T(n) = T(n/2) + O(1). By Master Theorem Case 2: <strong>T(n) = O(log n)</strong>. Every iteration eliminates half the search space. Variants generalise to: 'find the <em>leftmost</em> index satisfying a monotone predicate f(x)' — still O(log n) as long as f is monotone (once false, always false, or vice versa). This enables binary search on the <em>answer</em>.",
+        visual:`Search 7 in [1, 3, 5, 7, 9, 11, 13]:
+Step 1: lo=0, hi=6  →  mid=3, a[3]=7  ✓ FOUND
+
+Search 6 (not present):
+Step 1: lo=0, hi=6  →  mid=3, a[3]=7 > 6  →  hi=2
+Step 2: lo=0, hi=2  →  mid=1, a[1]=3 < 6  →  lo=2
+Step 3: lo=2, hi=2  →  mid=2, a[2]=5 < 6  →  lo=3
+lo(3) > hi(2) → NOT FOUND, insert pos = 3
+
+Lower bound (first index ≥ x):
+invariant: answer ∈ [lo, hi) — converges when lo==hi`,
+        code:`// Classic binary search
+int binarySearch(int a[], int n, int x) {
+  int lo = 0, hi = n - 1;
+  while (lo <= hi) {
+    int mid = lo + (hi - lo) / 2;  // no overflow!
+    if (a[mid] == x) return mid;
+    else if (a[mid] < x) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;  // not found
+}
+
+// Lower bound — first index where a[i] >= x
+int lowerBound(int a[], int n, int x) {
+  int lo = 0, hi = n;  // hi = n (one past end)
+  while (lo < hi) {
+    int mid = lo + (hi - lo) / 2;
+    if (a[mid] < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;  // lo == hi is the answer
+}
+
+// Binary search on the answer — "can we do it with mid?"
+// Example: minimum days to make m bouquets
+int minDays(int bloom[], int n, int m, int k) {
+  int lo = 1, hi = 1e9, ans = -1;
+  while (lo <= hi) {
+    int mid = lo + (hi - lo) / 2;
+    if (canMake(bloom, n, mid, m, k)) { ans = mid; hi = mid-1; }
+    else lo = mid + 1;
+  }
+  return ans;
+}`,
+        stl:`#include <algorithm>
+// All O(log n) on sorted containers:
+auto it = std::lower_bound(v.begin(), v.end(), x);  // first >= x
+auto it = std::upper_bound(v.begin(), v.end(), x);  // first > x
+bool found = std::binary_search(v.begin(), v.end(), x);
+
+// std::set and std::map have built-in O(log n) search:
+std::set<int> s = {1,3,5,7,9};
+auto it = s.lower_bound(4);  // points to 5
+auto it = s.upper_bound(5);  // points to 7`,
+        easy:["Find an element in a sorted array","Count occurrences of x in a sorted array","Find the integer square root of n"],
+        medium:["Search in a rotated sorted array","Find the minimum in a rotated sorted array","Kth smallest element in a sorted matrix"],
+        hard:["Median of two sorted arrays in O(log(m+n))","Find peak element in O(log n)","Split array largest sum — minimise the maximum subarray sum"],
+        patterns:["Binary search on answer","Search space reduction","Monotone predicate search"]
+      },
+      {
+        week:12, title:"Merge Sort & Quick Sort", tags:["C","C++","Math"],
+        math:"<strong>Merge Sort:</strong> T(n) = 2T(n/2) + O(n). Master Theorem Case 2 → O(n log n). Space O(n) auxiliary. Stable sort. <strong>Quick Sort:</strong> T(n) = 2T(n/2) + O(n) average → O(n log n). Worst case O(n²) with bad pivot. Randomised QS expected O(n log n). In-place with O(log n) average stack space. Introsort (used by std::sort) combines quicksort + heapsort + insertion sort to guarantee O(n log n) worst case.",
+        visual:`Merge Sort divide phase:
+[5, 2, 8, 1, 9, 3, 7, 4]
+      ↙               ↘
+[5, 2, 8, 1]      [9, 3, 7, 4]
+  ↙     ↘           ↙      ↘
+[5,2]  [8,1]     [9,3]    [7,4]
+ ↙↘     ↙↘       ↙↘       ↙↘
+[5][2] [8][1]  [9][3]   [7][4]
+
+Merge (conquer) → [1,2,3,4,5,7,8,9]
+
+Quick Sort partition around pivot=3:
+[5,2,8,1,9,3,7,4] → [2,1] 3 [5,8,9,7,4]
+                     ↑lo       ↑hi`,
+        code:`// Merge Sort
+void merge(int a[], int l, int m, int r) {
+  int n1 = m-l+1, n2 = r-m;
+  int L[n1], R[n2];
+  for (int i=0;i<n1;i++) L[i]=a[l+i];
+  for (int i=0;i<n2;i++) R[i]=a[m+1+i];
+  int i=0, j=0, k=l;
+  while (i<n1&&j<n2) a[k++] = L[i]<=R[j] ? L[i++] : R[j++];
+  while (i<n1) a[k++] = L[i++];
+  while (j<n2) a[k++] = R[j++];
+}
+void mergeSort(int a[], int l, int r) {
+  if (l < r) {
+    int m = l + (r-l)/2;
+    mergeSort(a, l, m); mergeSort(a, m+1, r);
+    merge(a, l, m, r);
+  }
+}
+
+// Quick Sort with Lomuto partition
+int partition(int a[], int lo, int hi) {
+  int pivot = a[hi], i = lo - 1;
+  for (int j=lo; j<hi; j++)
+    if (a[j] <= pivot) { i++; int t=a[i]; a[i]=a[j]; a[j]=t; }
+  int t=a[i+1]; a[i+1]=a[hi]; a[hi]=t;
+  return i+1;
+}
+void quickSort(int a[], int lo, int hi) {
+  if (lo < hi) {
+    int p = partition(a, lo, hi);
+    quickSort(a, lo, p-1);
+    quickSort(a, p+1, hi);
+  }
+}`,
+        stl:`#include <algorithm>
+// std::sort — introsort, O(n log n) worst case
+std::sort(v.begin(), v.end());
+std::sort(v.begin(), v.end(), std::greater<int>());  // descending
+std::sort(v.begin(), v.end(), [](int a, int b){ return a > b; }); // lambda
+
+// std::stable_sort — merge sort, O(n log n), preserves equal order
+std::stable_sort(v.begin(), v.end());
+
+// std::partial_sort — O(n log k) for top-k elements
+std::partial_sort(v.begin(), v.begin()+k, v.end());
+
+// std::nth_element — O(n) quickselect for kth element
+std::nth_element(v.begin(), v.begin()+k, v.end());`,
+        easy:["Sort an array using merge sort (write from scratch)","Sort an array using quick sort (write from scratch)","Merge two sorted arrays in O(m+n)"],
+        medium:["Count inversions in an array using merge sort","Sort colours (Dutch National Flag — 3-way partition)","Kth largest element using quickselect — O(n) average"],
+        hard:["External merge sort for a file too large to fit in RAM","Explain why std::sort uses introsort over pure quicksort","Wiggle sort II — rearrange so a[0] < a[1] > a[2] < a[3]..."],
+        patterns:["Divide & Conquer","Three-way partitioning","Quickselect"]
+      },
+      {
+        week:13, title:"Heap Sort & Linear Sorts", tags:["C","C++","Math"],
+        math:"<strong>Heap Sort:</strong> Build max-heap in O(n) (bottom-up heapify — amortised), extract max n times in O(log n) each → O(n log n) total. In-place, not stable. <strong>Counting Sort:</strong> O(n+k) for integer keys in [0,k]. <strong>Radix Sort:</strong> O(d·(n+k)) for d-digit numbers with digit values in [0,k]. <strong>Bucket Sort:</strong> O(n) expected for uniformly distributed real inputs.",
+        visual:`Max-Heap as 1-indexed array — parent of i = i/2:
+          16
+        /    \\
+      14      10
+     /  \\   /  \\
+    8    7  9   3
+Index: [_, 16, 14, 10, 8, 7, 9, 3]
+             1   2   3  4  5  6  7
+
+Heap Sort steps:
+1. Build heap:  [16,14,10,8,7,9,3]
+2. Swap 16↔3:   [3, 14,10,8,7,9 | 16] heapify(3)
+3. Swap 14↔9:   [9,  8,10,3,7  | 14,16] ...
+→ Final sorted: [3,7,8,9,10,14,16]`,
+        code:`// Heapify — maintain max-heap property at node i
+void heapify(int a[], int n, int i) {
+  int largest = i, l = 2*i+1, r = 2*i+2;
+  if (l < n && a[l] > a[largest]) largest = l;
+  if (r < n && a[r] > a[largest]) largest = r;
+  if (largest != i) {
+    int t = a[i]; a[i] = a[largest]; a[largest] = t;
+    heapify(a, n, largest);
+  }
+}
+
+void heapSort(int a[], int n) {
+  for (int i = n/2 - 1; i >= 0; i--)  // build max-heap O(n)
+    heapify(a, n, i);
+  for (int i = n-1; i > 0; i--) {     // extract max repeatedly
+    int t = a[0]; a[0] = a[i]; a[i] = t;
+    heapify(a, i, 0);
+  }
+}
+
+// Counting Sort — O(n+k)
+void countingSort(int a[], int n, int k) {
+  int c[k+1]; memset(c, 0, sizeof(c));
+  for (int i=0; i<n; i++) c[a[i]]++;
+  for (int i=1; i<=k; i++) c[i] += c[i-1];  // prefix sums
+  int out[n];
+  for (int i=n-1; i>=0; i--) out[--c[a[i]]] = a[i];  // stable!
+  memcpy(a, out, n*sizeof(int));
+}`,
+        stl:`#include <algorithm>
+// Heap operations on a vector:
+std::vector<int> v = {3,1,4,1,5,9};
+std::make_heap(v.begin(), v.end());   // O(n) build max-heap
+std::push_heap(v.begin(), v.end());   // O(log n) after push_back
+std::pop_heap(v.begin(), v.end());    // O(log n), moves max to end
+v.pop_back();                         // then pop_back to remove
+
+// std::priority_queue wraps this nicely:
+std::priority_queue<int> maxPQ;                            // max-heap
+std::priority_queue<int,std::vector<int>,std::greater<int>> minPQ; // min`,
+        easy:["Build a max-heap from an array","Find the k largest elements using a min-heap","Sort an array of 0s, 1s, 2s using counting sort"],
+        medium:["Merge k sorted lists using a min-heap — O(N log k)","Find the median in a data stream using two heaps","Top k frequent elements"],
+        hard:["Skyline problem using a priority queue","Sliding window median (hard — two heaps with lazy deletion)","Task scheduler with cooldown — find minimum idle time"],
+        patterns:["Two Heaps (median)","K-way merge","Frequency counting + heap"]
+      }
+    ]
+  },
+  {
+    id:3, label:"Phase 4 — Trees & Heaps", color:"#5ba4f5",
+    modules:[
+      {
+        week:14, title:"Binary Trees & BST", tags:["C","C++","Math"],
+        math:"A binary tree with n nodes has height h ∈ [⌊log₂ n⌋, n−1]. BST operations are O(h). For a <strong>balanced BST</strong>: h = O(log n) → O(log n) search/insert/delete. Worst case (sorted insertion): h = O(n) — motivates AVL and Red-Black trees. Inorder traversal of a BST produces elements in <em>sorted order</em> — a key property.",
+        visual:`BST containing {5, 3, 7, 1, 4, 6, 8}:
+          5
+         / \\
+        3   7
+       / \\ / \\
+      1  4 6  8
+
+Inorder   (L→Root→R): 1 3 4 5 6 7 8  ← sorted!
+Preorder  (Root→L→R): 5 3 1 4 7 6 8
+Postorder (L→R→Root): 1 4 3 6 8 7 5
+Level order (BFS):    5 3 7 1 4 6 8`,
+        code:`typedef struct BST { int val; struct BST *l, *r; } BST;
+
+BST *newNode(int v) {
+  BST *n = malloc(sizeof(BST));
+  n->val = v; n->l = n->r = NULL;
+  return n;
+}
+
+BST *insert(BST *root, int v) {
+  if (!root) return newNode(v);
+  if (v < root->val) root->l = insert(root->l, v);
+  else if (v > root->val) root->r = insert(root->r, v);
+  return root;  // duplicates ignored
+}
+
+BST *deleteNode(BST *root, int v) {
+  if (!root) return NULL;
+  if (v < root->val) root->l = deleteNode(root->l, v);
+  else if (v > root->val) root->r = deleteNode(root->r, v);
+  else {
+    if (!root->l) { BST *t=root->r; free(root); return t; }
+    if (!root->r) { BST *t=root->l; free(root); return t; }
+    // Replace with inorder successor (smallest in right subtree)
+    BST *suc = root->r;
+    while (suc->l) suc = suc->l;
+    root->val = suc->val;
+    root->r = deleteNode(root->r, suc->val);
+  }
+  return root;
+}`,
+        stl:`// std::set and std::map use Red-Black Tree (balanced BST)
+#include <set>
+#include <map>
+std::set<int> s;
+s.insert(5); s.erase(3); s.count(5); s.find(5);
+s.lower_bound(4); s.upper_bound(6);  // O(log n) each
+
+std::map<std::string, int> freq;
+freq["hello"]++;  // O(log n) insert/access
+
+// std::multiset allows duplicate keys
+std::multiset<int> ms;
+ms.insert(5); ms.insert(5); ms.erase(ms.find(5)); // remove ONE 5`,
+        easy:["Insert into a BST","Search in a BST","Inorder traversal (recursive and iterative with explicit stack)"],
+        medium:["Validate a Binary Search Tree (with min/max bounds)","Lowest Common Ancestor of a BST","Kth smallest element in a BST — O(h+k)"],
+        hard:["Serialize and deserialize a binary tree","Binary tree maximum path sum","Recover BST where exactly two nodes are swapped"],
+        patterns:["Tree DFS (preorder/inorder/postorder)","Level order BFS","Morris Traversal (O(1) space inorder)"]
+      },
+      {
+        week:15, title:"AVL Trees & Segment Trees", tags:["C","C++","Math"],
+        math:"<strong>AVL Tree:</strong> balance factor bf(node) = h(left) − h(right). Maintains |bf| ≤ 1 via rotations. Guaranteed O(log n) for all operations. <strong>Segment Tree:</strong> for array of n elements: builds in O(n), answers range queries in O(log n), point/range updates in O(log n). Space: 4n nodes. With <em>lazy propagation</em>: range update + range query both O(log n).",
+        visual:`AVL Right Rotation — unbalanced (bf=2):
+    z(bf=2)              y
+   /                   /   \\
+  y(bf=1)    →        x     z
+ /
+x
+
+Segment Tree for [1, 3, 5, 7, 9, 11]:
+          [0-5]=36
+         /        \\
+     [0-2]=9     [3-5]=27
+     /     \\      /      \\
+  [0-1]=4 [2]=5 [3-4]=16  [5]=11
+  /    \\         /    \\
+[0]=1 [1]=3   [3]=7  [4]=9`,
+        code:`// Segment Tree — range sum query + point update
+#define MAXN 100005
+int tree[4*MAXN];
+
+void build(int a[], int node, int s, int e) {
+  if (s == e) { tree[node] = a[s]; return; }
+  int mid = (s+e)/2;
+  build(a, 2*node, s, mid);
+  build(a, 2*node+1, mid+1, e);
+  tree[node] = tree[2*node] + tree[2*node+1];
+}
+
+int query(int node, int s, int e, int l, int r) {
+  if (r < s || e < l) return 0;               // out of range
+  if (l <= s && e <= r) return tree[node];    // fully inside
+  int mid = (s+e)/2;
+  return query(2*node, s, mid, l, r) +
+         query(2*node+1, mid+1, e, l, r);
+}
+
+void update(int node, int s, int e, int i, int v) {
+  if (s == e) { tree[node] = v; return; }
+  int mid = (s+e)/2;
+  if (i <= mid) update(2*node, s, mid, i, v);
+  else update(2*node+1, mid+1, e, i, v);
+  tree[node] = tree[2*node] + tree[2*node+1];
+}`,
+        stl:`// No built-in segment tree in C++ STL — implement your own.
+// For AVL/RB-tree behaviour, use std::set/map.
+// Policy-based data structure for order statistics:
+#include <ext/pb_ds/assoc_container.hpp>
+#include <ext/pb_ds/tree_policy.hpp>
+using namespace __gnu_pbds;
+typedef tree<int,null_type,less<int>,rb_tree_tag,
+             tree_order_statistics_node_update> ordered_set;
+ordered_set s;
+s.insert(1); s.insert(3); s.insert(5);
+s.find_by_order(1);   // 2nd smallest — O(log n)
+s.order_of_key(3);    // rank of 3 — O(log n)`,
+        easy:["Check if a binary tree is height-balanced","Build a segment tree for range sum","Point update in a segment tree"],
+        medium:["Range minimum query using a segment tree","Range sum with lazy propagation for range update","Count of numbers smaller than x to the right of each element"],
+        hard:["Segment tree with lazy propagation for range add + range sum query","Persistent segment tree for versioned queries","2D segment tree for 2D range sum"],
+        patterns:["Lazy propagation","Offline queries (sort + sweep)","Coordinate compression"]
+      },
+      {
+        week:16, title:"Fenwick Tree & Priority Queue", tags:["C","C++","Math"],
+        math:"<strong>Fenwick Tree (BIT):</strong> tree[i] stores the sum of the last (i & −i) elements. Both prefix query and point update run in O(log n) by exploiting binary representation. More cache-friendly than segment tree. Space O(n). <strong>Priority Queue (binary heap):</strong> insert O(log n), extract-min/max O(log n), peek O(1). Building from n elements: O(n) via bottom-up heapify.",
+        visual:`BIT — each index covers (i & -i) elements:
+Array: [3, 2, -1, 6,  5,  4]
+Index:  1  2   3  4   5   6
+BIT:   [3, 5,  -1, 10, 5,  9]
+bit[4] = a[1]+a[2]+a[3]+a[4] = 10  (covers 4 = 0100 → 4 elements)
+bit[6] = a[5]+a[6] = 9             (covers 2 = 0010 → 2 elements)
+
+query(5) = bit[4] + bit[5] = 10 + 5 = 15
+update(3, +2): update indices 3 (011), 4 (100), 8, 16...`,
+        code:`int bit[MAXN], n;
+
+void update(int i, int delta) {
+  for (; i <= n; i += i & (-i))
+    bit[i] += delta;
+}
+
+int query(int i) {
+  int s = 0;
+  for (; i > 0; i -= i & (-i))
+    s += bit[i];
+  return s;
+}
+
+int rangeQuery(int l, int r) {
+  return query(r) - query(l - 1);
+}
+
+// Count inversions using BIT — O(n log n)
+int countInversions(int a[], int n, int maxVal) {
+  memset(bit, 0, sizeof(bit));
+  int inv = 0;
+  for (int i = n-1; i >= 0; i--) {
+    inv += query(a[i] - 1);  // elements smaller than a[i] to the right
+    update(a[i], 1);
+  }
+  return inv;
+}`,
+        stl:`// No standard BIT — include your own template class
+// For priority queues:
+#include <queue>
+// Max-heap
+std::priority_queue<int> maxPQ;
+maxPQ.push(3); maxPQ.top(); maxPQ.pop();
+
+// Min-heap of pairs (dist, node) for Dijkstra:
+std::priority_queue<
+  std::pair<int,int>,
+  std::vector<std::pair<int,int>>,
+  std::greater<std::pair<int,int>>
+> minPQ;
+minPQ.push({dist[v], v});`,
+        easy:["Build a Fenwick tree and answer prefix sum queries","Point update then prefix query","Implement max-heap push and pop from scratch"],
+        medium:["Count inversions in an array using BIT — O(n log n)","Kth smallest element in a stream using two heaps","Task scheduler with priorities (custom comparator)"],
+        hard:["Count of range sum — prefix sums + merge sort or BIT","2D Fenwick tree for 2D range sum queries","Dynamic median using two heaps with lazy deletion"],
+        patterns:["BIT for order statistics","Two-Heap median","Offline sort + BIT"]
+      }
+    ]
+  },
+  {
+    id:4, label:"Phase 5 — Advanced", color:"#e85c5c",
+    modules:[
+      {
+        week:17, title:"Hashing & Collision Handling", tags:["C","C++","Math"],
+        math:"Hash function h: U → {0,…,m−1}. By the <strong>birthday paradox</strong>, with n items in a table of size m, expected collisions ≈ n²/2m. Load factor α = n/m. <strong>Chaining:</strong> average O(1+α) per operation → O(1) when α = O(1). <strong>Open addressing</strong> requires α &lt; 1. Universal hashing guarantees P(h(x)=h(y)) ≤ 1/m for x≠y.",
+        visual:`Chaining (m=5, h(k) = k mod 5):
+Slot 0: → [10] → [25] → NULL
+Slot 1: → [11] → NULL
+Slot 2: → [7]  → [12] → NULL
+Slot 3: → [8]  → NULL
+Slot 4: → [9]  → NULL
+
+Open Addressing with linear probing (m=7):
+Insert 10: h(10)=3 → slot 3 ✓
+Insert 17: h(17)=3 → slot 3 taken → slot 4 ✓
+Insert 24: h(24)=3 → 3,4 taken → slot 5 ✓`,
+        code:`#define M 1009  // prime table size is best practice
+typedef struct HNode { int key, val; struct HNode *next; } HNode;
+HNode *table[M];
+
+int hashFn(int k) { return ((k % M) + M) % M; }
+
+void insertH(int k, int v) {
+  int h = hashFn(k);
+  HNode *n = malloc(sizeof(HNode));
+  n->key = k; n->val = v;
+  n->next = table[h];
+  table[h] = n;
+}
+
+int searchH(int k) {
+  for (HNode *p = table[hashFn(k)]; p; p = p->next)
+    if (p->key == k) return p->val;
+  return -1;  // not found
+}
+
+void deleteH(int k) {
+  int h = hashFn(k);
+  HNode **pp = &table[h];
+  while (*pp && (*pp)->key != k) pp = &(*pp)->next;
+  if (*pp) { HNode *del = *pp; *pp = del->next; free(del); }
+}`,
+        stl:`#include <unordered_map>
+#include <unordered_set>
+std::unordered_map<int,int> mp;
+mp[key] = val; mp.count(key); mp.erase(key);
+mp.find(key) != mp.end();
+
+// Custom hash for pair<int,int>:
+struct PairHash {
+  size_t operator()(std::pair<int,int> p) const {
+    return std::hash<long>()(((long)p.first << 32) | p.second);
+  }
+};
+std::unordered_map<std::pair<int,int>, int, PairHash> pairMap;
+
+// Reserve to avoid rehashing:
+mp.reserve(1024); mp.max_load_factor(0.25);`,
+        easy:["Implement a hash map using chaining in C","Two Sum using a hash map — O(n)","Count frequency of each element in an array"],
+        medium:["Longest substring without repeating characters","Group anagrams together","Subarray with sum equal to k — prefix sum + hash map"],
+        hard:["Implement LRU cache with O(1) get and put","Longest consecutive sequence in O(n)","Minimum window substring — O(n) with two pointers + hash map"],
+        patterns:["Frequency map","Prefix sum + hash map","Rolling hash (Rabin-Karp)"]
+      },
+      {
+        week:18, title:"Graphs — BFS, DFS, Dijkstra", tags:["C","C++","Math"],
+        math:"Graph G=(V,E). <strong>BFS/DFS:</strong> O(V+E) time, O(V) space. <strong>Dijkstra</strong> (non-negative weights, min-heap): O((V+E) log V). <strong>Bellman-Ford:</strong> O(VE) — handles negative edges. <strong>Floyd-Warshall:</strong> O(V³) all-pairs. Use adjacency list for sparse graphs (space O(V+E)) and adjacency matrix for dense graphs (space O(V²)).",
+        visual:`Adjacency list (directed weighted):
+0 → [(1,2), (4,5)]
+1 → [(2,3)]
+2 → [(3,2)]
+4 → [(3,3)]
+
+Dijkstra from source 0:
+dist: [0, ∞, ∞, ∞, ∞]
+Process (0,0): dist[1]=2, dist[4]=5
+Process (2,1): dist[2]=5
+Process (5,4): dist[3]=8
+Process (5,2): dist[3]=7 ← BETTER
+Final: [0, 2, 5, 7, 5]`,
+        code:`#include <stdbool.h>
+#define V 100
+// Adjacency list using C arrays
+int adj[V][V], deg[V];  // deg[u] = degree of u
+
+void addEdge(int u, int v) { adj[u][deg[u]++] = v; }
+
+// BFS — O(V+E)
+void bfs(int src) {
+  bool visited[V] = {false};
+  int q[V], front=0, rear=0;
+  q[rear++] = src; visited[src] = true;
+  while (front < rear) {
+    int u = q[front++];
+    printf("%d ", u);
+    for (int i=0; i<deg[u]; i++) {
+      int v = adj[u][i];
+      if (!visited[v]) { visited[v]=true; q[rear++]=v; }
+    }
+  }
+}
+
+// DFS — O(V+E) iterative version
+void dfs(int src) {
+  bool visited[V] = {false};
+  int stack[V], top = -1;
+  stack[++top] = src;
+  while (top >= 0) {
+    int u = stack[top--];
+    if (visited[u]) continue;
+    visited[u] = true; printf("%d ", u);
+    for (int i=0; i<deg[u]; i++)
+      if (!visited[adj[u][i]]) stack[++top] = adj[u][i];
+  }
+}`,
+        stl:`#include <vector>
+#include <queue>
+#include <climits>
+using namespace std;
+vector<pair<int,int>> g[MAXN]; // adjacency list {neighbour, weight}
+
+void dijkstra(int src, int V, vector<int>& dist) {
+  dist.assign(V, INT_MAX); dist[src] = 0;
+  priority_queue<pair<int,int>,
+    vector<pair<int,int>>, greater<>> pq;
+  pq.push({0, src});
+  while (!pq.empty()) {
+    auto [d, u] = pq.top(); pq.pop();
+    if (d > dist[u]) continue;   // stale entry
+    for (auto [v, w] : g[u])
+      if (dist[u] + w < dist[v]) {
+        dist[v] = dist[u] + w;
+        pq.push({dist[v], v});
+      }
+  }
+}`,
+        easy:["BFS to find shortest path in an unweighted graph","DFS to detect cycle in a directed graph","Check if a graph is bipartite (2-colorable)"],
+        medium:["Number of islands using multi-source BFS/DFS","Course schedule — topological sort (Kahn's BFS algorithm)","Cheapest flights within at most k stops"],
+        hard:["Alien dictionary — topological sort from character ordering","Critical connections — Tarjan's bridge finding algorithm","Minimum cost to connect all nodes — Prim's or Kruskal's MST"],
+        patterns:["Multi-source BFS","Topological sort (Kahn's)","Dijkstra template"]
+      },
+      {
+        week:19, title:"Dynamic Programming", tags:["C","C++","Math"],
+        math:"DP applies when a problem has: (1) <strong>Optimal substructure</strong> — optimal solution contains optimal sub-solutions, and (2) <strong>Overlapping subproblems</strong> — same sub-problems solved repeatedly. <strong>Memoisation</strong> = top-down recursion + cache. <strong>Tabulation</strong> = bottom-up iterative. Space optimisation: if dp[i] depends only on dp[i-1], use two variables. Bitmask DP: encode sets as integers for n ≤ 20.",
+        visual:`LCS of "ABCBDAB" and "BDCAB" — O(mn) DP table:
+     ε  B  D  C  A  B
+  ε  0  0  0  0  0  0
+  A  0  0  0  0  1  1
+  B  0  1  1  1  1  2
+  C  0  1  1  2  2  2
+  B  0  1  1  2  2  3
+  D  0  1  2  2  2  3
+  A  0  1  2  2  3  3
+  B  0  1  2  2  3  4  ← LCS length = 4 ("BCAB")`,
+        code:`// 0/1 Knapsack — O(nW) time and space
+int knapsack(int W, int wt[], int val[], int n) {
+  int dp[n+1][W+1];
+  for (int i=0; i<=n; i++) for (int w=0; w<=W; w++) {
+    if (i==0 || w==0) dp[i][w] = 0;
+    else if (wt[i-1] <= w)
+      dp[i][w] = fmax(val[i-1] + dp[i-1][w-wt[i-1]], dp[i-1][w]);
+    else dp[i][w] = dp[i-1][w];
+  }
+  return dp[n][W];
+}
+
+// LIS in O(n log n) — patience sorting
+int lis(int a[], int n) {
+  int tails[n], sz = 0;
+  for (int i=0; i<n; i++) {
+    int lo=0, hi=sz;
+    while (lo < hi) {
+      int mid=(lo+hi)/2;
+      if (tails[mid] < a[i]) lo=mid+1; else hi=mid;
+    }
+    tails[lo] = a[i];
+    if (lo == sz) sz++;
+  }
+  return sz;
+}`,
+        stl:`#include <vector>
+#include <algorithm>
+// 2D DP with vector
+int n = 7, W = 10;
+vector<vector<int>> dp(n+1, vector<int>(W+1, 0));
+
+// Memoisation with unordered_map for sparse states
+#include <unordered_map>
+unordered_map<int,int> memo;
+function<int(int)> rec = [&](int mask) -> int {
+  if (memo.count(mask)) return memo[mask];
+  // ... compute result from sub-masks
+  return memo[mask] = result;
+};
+
+// LIS with std::lower_bound
+vector<int> tails;
+for (int x : a) {
+  auto it = lower_bound(tails.begin(), tails.end(), x);
+  if (it == tails.end()) tails.push_back(x);
+  else *it = x;
+}
+int lisLength = tails.size();`,
+        easy:["Fibonacci with memoisation and tabulation (compare both)","Climbing stairs — 1 or 2 steps at a time","Minimum number of coins to make a target amount"],
+        medium:["Longest increasing subsequence in O(n log n)","Partition equal subset sum (0/1 knapsack variant)","Edit distance (Levenshtein) between two strings"],
+        hard:["Burst balloons — interval DP O(n³)","Regular expression matching with '.' and '*'","Minimum cost to cut a stick — interval DP with sorting"],
+        patterns:["1D DP","2D grid DP","Interval DP","Bitmask DP (n≤20)"]
+      },
+      {
+        week:20, title:"Advanced Graphs & Course Review", tags:["C++","Math"],
+        math:"<strong>Kruskal's MST:</strong> sort E edges O(E log E), add each if no cycle using Union-Find in O(α(V)) amortised per op → total O(E log E). <strong>Prim's:</strong> O(E log V) with a min-heap. <strong>Tarjan's SCC:</strong> O(V+E), uses DFS with discovery time and low-link values. <strong>Articulation points & bridges:</strong> DFS with discovery+low arrays, O(V+E).",
+        visual:`Union-Find trace for Kruskal's MST:
+Edges sorted by weight: (0-1,1), (1-2,2), (0-3,3), (1-4,4), (2-3,5)
+Components: {0}{1}{2}{3}{4}
+Add (0-1,1): union {0,1} — MST weight=1
+Add (1-2,2): union {0,1,2} — MST weight=3
+Add (0-3,3): union {0,1,2,3} — MST weight=6
+Add (1-4,4): union {0,1,2,3,4} — MST weight=10 ✓
+Skip (2-3,5): find(2)==find(3) → same component, skip
+
+Final MST edges: {(0,1),(1,2),(0,3),(1,4)}, total cost = 10`,
+        code:`// Union-Find with path compression + union by rank
+int parent[MAXN], rnk[MAXN];
+
+void init(int n) {
+  for (int i=0; i<n; i++) { parent[i]=i; rnk[i]=0; }
+}
+
+int find(int x) {
+  if (parent[x] != x) parent[x] = find(parent[x]);  // path compression
+  return parent[x];
+}
+
+bool unite(int x, int y) {
+  x = find(x); y = find(y);
+  if (x == y) return false;  // already same component
+  if (rnk[x] < rnk[y]) { int t=x; x=y; y=t; }
+  parent[y] = x;
+  if (rnk[x] == rnk[y]) rnk[x]++;
+  return true;
+}
+
+// Kruskal's MST
+void kruskal(int edges[][3], int E, int V) {
+  // edges[i] = {weight, u, v}
+  // sort edges by weight first
+  init(V);
+  int mstWeight = 0, edgesUsed = 0;
+  for (int i=0; i<E && edgesUsed<V-1; i++) {
+    int w=edges[i][0], u=edges[i][1], v=edges[i][2];
+    if (unite(u, v)) {
+      mstWeight += w; edgesUsed++;
+      printf("Edge (%d-%d) weight %d added\\n", u, v, w);
+    }
+  }
+  printf("MST total weight: %d\\n", mstWeight);
+}`,
+        stl:`// DSU as a template class — put in your competitive template
+struct DSU {
+  vector<int> p, r;
+  DSU(int n) : p(n), r(n, 0) { iota(p.begin(), p.end(), 0); }
+  int find(int x) { return p[x]==x ? x : p[x]=find(p[x]); }
+  bool unite(int x, int y) {
+    x=find(x); y=find(y); if(x==y) return false;
+    if(r[x]<r[y]) swap(x,y);
+    p[y]=x; if(r[x]==r[y]) r[x]++;
+    return true;
+  }
+};
+
+// Kruskal using STL
+vector<tuple<int,int,int>> edges; // {weight,u,v}
+sort(edges.begin(), edges.end());
+DSU dsu(V);
+int mst = 0;
+for (auto [w,u,v] : edges)
+  if (dsu.unite(u,v)) mst += w;`,
+        easy:["Find number of connected components using Union-Find","Detect cycle using DSU","Check if a graph is a tree (connected + no cycle)"],
+        medium:["Minimum spanning tree using Kruskal's algorithm","Redundant connection — find the edge creating a cycle","Accounts merge — union emails belonging to same account"],
+        hard:["Tarjan's SCC algorithm — implement from scratch","Critical connections in a network (bridges)","Maximum flow using Ford-Fulkerson / Edmonds-Karp"],
+        patterns:["Union-Find DSU","SCC decomposition","Topological + DP on DAG"]
+      }
+    ]
+  }
+];
+
+const complexities = [
+  ["Array random access","O(1)","O(1)"],
+  ["Array search (unsorted)","O(n)","O(1)"],
+  ["Array insert at end (dynamic)","O(1) amortised","O(1)"],
+  ["Array insert at index i","O(n)","O(1)"],
+  ["Linked list search","O(n)","O(n)"],
+  ["Linked list insert at head","O(1)","O(1)"],
+  ["BST search (balanced)","O(log n)","O(log n)"],
+  ["BST search (worst)","O(n)","O(n)"],
+  ["Hash map get/set (avg)","O(1)","O(n)"],
+  ["Hash map get/set (worst)","O(n)","O(n)"],
+  ["Heap insert","O(log n)","O(log n)"],
+  ["Heap extract-min/max","O(log n)","O(log n)"],
+  ["Build heap from array","O(n)","O(n)"],
+  ["BFS / DFS","O(V+E)","O(V)"],
+  ["Binary search","O(log n)","O(1)"],
+  ["Merge sort","O(n log n)","O(n)"],
+  ["Quick sort (avg)","O(n log n)","O(log n)"],
+  ["Quick sort (worst)","O(n²)","O(n)"],
+  ["Counting sort","O(n+k)","O(n+k)"],
+  ["Segment tree query","O(log n)","O(n)"],
+  ["Fenwick tree query","O(log n)","O(n)"],
+  ["Dijkstra (min-heap)","O((V+E) log V)","O(V)"],
+  ["Bellman-Ford","O(VE)","O(V)"],
+  ["Floyd-Warshall","O(V³)","O(V²)"],
+  ["Kruskal's MST","O(E log E)","O(V+E)"],
+  ["Union-Find find (w/ compression)","O(α(n)) ≈ O(1)","O(n)"],
+];
+
+let activePhase = 0;
+let activeWeek = 0;
+let viewMode = 'module'; // 'module' or 'cheat'
+
+// Sidebar open states
+const openPhases = [true, false, false, false, false];
+
+function totalWeeks() {
+  return phases.reduce((s,p) => s + p.modules.length, 0);
+}
+
+function globalWeekIndex() {
+  let idx = 0;
+  for (let p = 0; p < activePhase; p++) idx += phases[p].modules.length;
+  return idx + activeWeek;
+}
+
+function buildSidebar() {
+  const nav = document.getElementById('sidebarNav');
+  nav.innerHTML = phases.map((p, pi) => `
+    <div class="phase-group">
+      <button class="phase-btn ${pi === activePhase ? 'active' : ''} ${openPhases[pi] ? 'open' : ''}"
+        onclick="togglePhase(${pi})">
+        <span class="phase-dot"></span>
+        ${p.label}
+        <span class="phase-chevron">▶</span>
+      </button>
+      <div class="week-list" id="weekList_${pi}"
+        style="display:${openPhases[pi] ? 'block' : 'none'}">
+        ${p.modules.map((m,mi) => `
+          <div class="week-item ${pi===activePhase&&mi===activeWeek?'active':''}"
+            onclick="goTo(${pi},${mi})">
+            <span class="week-num-badge">W${m.week}</span>
+            ${m.title}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Update progress
+  const gw = globalWeekIndex() + 1;
+  const tw = totalWeeks();
+  document.getElementById('progressBar').style.width = `${(gw/tw)*100}%`;
+  document.getElementById('progressLabel').textContent = `Week ${gw} of ${tw}`;
+}
+
+function togglePhase(pi) {
+  openPhases[pi] = !openPhases[pi];
+  buildSidebar();
+}
+
+function goTo(pi, wi) {
+  activePhase = pi;
+  activeWeek = wi;
+  viewMode = 'module';
+  openPhases[pi] = true;
+  buildSidebar();
+  renderModule();
+  document.querySelector('.main').scrollTo(0, 0);
+}
+
+function showCheatSheet() {
+  viewMode = 'cheat';
+  buildSidebar();
+  renderCheatSheet();
+  document.querySelector('.main').scrollTo(0, 0);
+}
+
+function renderCheatSheet() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="module-header">
+      <div class="module-breadcrumb">REFERENCE</div>
+      <div class="module-title">Complexity Cheat Sheet</div>
+      <div class="module-tags">
+        <span class="tag tag-math">All DS &amp; Algorithms</span>
+        <span class="tag tag-cpp">Time &amp; Space</span>
+      </div>
+    </div>
+    <div class="section-card">
+      <table class="cheat-table">
+        <thead>
+          <tr>
+            <th>Operation / Algorithm</th>
+            <th>Time complexity</th>
+            <th>Space</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${complexities.map(([op,t,s]) => `
+            <tr>
+              <td>${op}</td>
+              <td class="tc">${t}</td>
+              <td class="sc">${s}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="goTo(${activePhase},${activeWeek})">← Back to module</button>
+      <span class="nav-count">${complexities.length} operations</span>
+    </div>
+  `;
+}
+
+function renderModule() {
+  const m = phases[activePhase].modules[activeWeek];
+  const p = phases[activePhase];
+
+  const tagsHtml = m.tags.map(t =>
+    `<span class="tag tag-${t==='C'?'c':t==='C++'?'cpp':'math'}">${t}</span>`
+  ).join('');
+
+  const probsHtml = `
+    <div class="prob-grid">
+      <div class="prob-col prob-easy">
+        <div class="prob-title">Easy — Conceptual</div>
+        ${m.easy.map(p => `<div class="prob-item">${p}</div>`).join('')}
+      </div>
+      <div class="prob-col prob-med">
+        <div class="prob-title">Medium — Interview</div>
+        ${m.medium.map(p => `<div class="prob-item">${p}</div>`).join('')}
+      </div>
+      <div class="prob-col prob-hard">
+        <div class="prob-title">Hard — Competitive</div>
+        ${m.hard.map(p => `<div class="prob-item">${p}</div>`).join('')}
+      </div>
+    </div>
+  `;
+
+  const patternsHtml = m.patterns.map(pt =>
+    `<span class="pattern-chip">${pt}</span>`
+  ).join('');
+
+  // prev/next logic
+  let prevPi = activePhase, prevWi = activeWeek - 1;
+  if (prevWi < 0 && activePhase > 0) { prevPi = activePhase - 1; prevWi = phases[prevPi].modules.length - 1; }
+  else if (prevWi < 0) { prevPi = -1; }
+
+  let nextPi = activePhase, nextWi = activeWeek + 1;
+  if (nextWi >= phases[activePhase].modules.length && activePhase < phases.length - 1) { nextPi = activePhase + 1; nextWi = 0; }
+  else if (nextWi >= phases[activePhase].modules.length) { nextPi = -1; }
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="module-header">
+      <div class="module-breadcrumb">${p.label.toUpperCase()} · WEEK ${m.week} OF 20</div>
+      <div class="module-title">${m.title}</div>
+      <div class="module-tags">${tagsHtml}</div>
+    </div>
+
+    <div class="section-card s1">
+      <div class="section-label">
+        <span class="section-icon">∑</span>
+        1 — Mathematical Foundation
+      </div>
+      <div class="section-text">${m.math}</div>
+    </div>
+
+    <div class="section-card s2">
+      <div class="section-label">
+        <span class="section-icon">⊞</span>
+        2 — Memory Layout &amp; Visual
+      </div>
+      <div class="visual-block">${m.visual}</div>
+    </div>
+
+    <div class="section-card s3">
+      <div class="section-label">
+        <span class="section-icon">C</span>
+        3 — C Implementation
+      </div>
+      <div class="code-wrap">
+        <div class="code-block" id="codeBlock_${m.week}">${escHtml(m.code)}</div>
+        <button class="copy-btn" onclick="copyCode(${m.week})">Copy</button>
+      </div>
+    </div>
+
+    <div class="section-card s4">
+      <div class="section-label">
+        <span class="section-icon">++</span>
+        4 — C++ STL Equivalent
+      </div>
+      <div class="stl-block">${escHtml(m.stl)}</div>
+    </div>
+
+    <div class="section-card s5">
+      <div class="section-label">
+        <span class="section-icon">✦</span>
+        5 — Problem Set
+      </div>
+      ${probsHtml}
+    </div>
+
+    <div class="section-card s6">
+      <div class="section-label">
+        <span class="section-icon">◈</span>
+        Interview Patterns This Week
+      </div>
+      <div class="pattern-row">${patternsHtml}</div>
+    </div>
+
+    <div class="nav-row">
+      <button class="nav-btn" ${prevPi < 0 ? 'disabled' : ''} onclick="goTo(${prevPi},${prevWi})">← Previous</button>
+      <span class="nav-count">Week ${globalWeekIndex()+1} / ${totalWeeks()}</span>
+      <button class="nav-btn" ${nextPi < 0 ? 'disabled' : ''} onclick="goTo(${nextPi},${nextWi})">Next →</button>
+    </div>
+  `;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function copyCode(weekNum) {
+  const m = phases[activePhase].modules[activeWeek];
+  navigator.clipboard.writeText(m.code).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// Init
+openPhases[0] = true;
+buildSidebar();
+renderModule();
+
+// ══════════════════════════════════════════════════════
+// ══  GEMINI CHATBOT INTEGRATION
+// ══════════════════════════════════════════════════════
+
+const GEMINI_STORAGE_KEY = 'dsa_gemini_api_key';
+let chatHistory = [];
+let isChatOpen = false;
+let isWaitingResponse = false;
+
+function getApiKey() {
+  return localStorage.getItem(GEMINI_STORAGE_KEY) || '';
+}
+
+function saveApiKey(key) {
+  localStorage.setItem(GEMINI_STORAGE_KEY, key.trim());
+}
+
+function getCurrentTopicContext() {
+  const m = phases[activePhase].modules[activeWeek];
+  const p = phases[activePhase];
+  return {
+    phase: p.label,
+    week: m.week,
+    title: m.title,
+    tags: m.tags,
+    math: m.math.replace(/<[^>]*>/g, ''),
+    code: m.code,
+    stl: m.stl,
+    patterns: m.patterns,
+    easyProblems: m.easy,
+    mediumProblems: m.medium,
+    hardProblems: m.hard
+  };
+}
+
+function buildSystemPrompt() {
+  const ctx = getCurrentTopicContext();
+  return `You are an expert DSA tutor specializing in C and C++ programming.
+The student is currently studying: "${ctx.title}" (Week ${ctx.week}, ${ctx.phase}).
+Tags: ${ctx.tags.join(', ')}.
+
+Here is the lesson context they are viewing:
+
+MATHEMATICAL FOUNDATION:
+${ctx.math}
+
+C IMPLEMENTATION:
+${ctx.code}
+
+C++ STL EQUIVALENT:
+${ctx.stl}
+
+PATTERNS: ${ctx.patterns.join(', ')}
+
+PRACTICE PROBLEMS:
+- Easy: ${ctx.easyProblems.join('; ')}
+- Medium: ${ctx.mediumProblems.join('; ')}
+- Hard: ${ctx.hardProblems.join('; ')}
+
+RULES:
+1. Answer questions clearly and concisely, focusing on the student's current topic.
+2. Use C or C++ code examples when relevant. Keep code properly formatted.
+3. When explaining concepts, use analogies and step-by-step breakdowns.
+4. If the student asks about a different DSA topic, still help but gently relate it to their current study.
+5. Use markdown formatting: **bold** for key terms, \`code\` for inline code, and code blocks with \`\`\` for multi-line code.
+6. Keep responses concise but thorough. Aim for clarity over verbosity.
+7. If the student is stuck on a problem, give hints first before full solutions.
+8. Encourage the student and track their progress conceptually.`;
+}
+
+function toggleChat() {
+  isChatOpen = !isChatOpen;
+  const panel = document.getElementById('chatPanel');
+  const fab = document.getElementById('chatFab');
+  panel.classList.toggle('open', isChatOpen);
+  fab.classList.toggle('active', isChatOpen);
+  if (isChatOpen) {
+    updateChatContext();
+    renderChatBody();
+    setTimeout(() => {
+      const input = document.getElementById('chatInput');
+      if (input) input.focus();
+    }, 350);
+  }
+}
+
+function updateChatContext() {
+  const m = phases[activePhase].modules[activeWeek];
+  const topicEl = document.getElementById('chatTopic');
+  if (topicEl) topicEl.textContent = m.title;
+}
+
+function renderChatBody() {
+  const body = document.getElementById('chatBody');
+  const apiKey = getApiKey();
+
+  if (!apiKey) {
+    body.innerHTML = `
+      <div class="chat-setup">
+        <div class="chat-setup-icon">🔑</div>
+        <h3>Connect Gemini AI</h3>
+        <p>Enter your Google Gemini API key to enable the AI tutor. Your key is stored locally in your browser and never sent to any server except Google's API.</p>
+        <input type="password" id="apiKeyInput" placeholder="Paste your Gemini API key here..." />
+        <p class="chat-error" id="apiKeyError">Please enter a valid API key</p>
+        <button class="chat-setup-btn" onclick="submitApiKey()">Connect & Start Learning</button>
+        <a class="chat-setup-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get a free API key from Google AI Studio →</a>
+      </div>
+    `;
+    return;
+  }
+
+  renderChatMessages();
+}
+
+function submitApiKey() {
+  const input = document.getElementById('apiKeyInput');
+  const error = document.getElementById('apiKeyError');
+  const key = input.value.trim();
+  if (!key || key.length < 10) {
+    error.style.display = 'block';
+    return;
+  }
+  saveApiKey(key);
+  chatHistory = [];
+  renderChatBody();
+}
+
+function renderChatMessages() {
+  const body = document.getElementById('chatBody');
+  const m = phases[activePhase].modules[activeWeek];
+
+  const suggestions = getSuggestions(m);
+
+  let messagesHtml = '';
+  if (chatHistory.length === 0) {
+    messagesHtml = `
+      <div class="chat-msg bot">
+        👋 Hi! I'm your <strong>Gemini DSA Tutor</strong>. I can see you're studying <strong>${m.title}</strong>.
+        <br><br>Ask me anything — explain concepts, walk through code, help with problems, or quiz you!
+      </div>
+    `;
+  } else {
+    messagesHtml = chatHistory.map(msg =>
+      `<div class="chat-msg ${msg.role === 'user' ? 'user' : 'bot'}">${msg.role === 'user' ? escHtml(msg.text) : formatMarkdown(msg.text)}</div>`
+    ).join('');
+  }
+
+  body.innerHTML = `
+    <div class="chat-messages" id="chatMessages">${messagesHtml}</div>
+    <div class="chat-suggestions" id="chatSuggestions">
+      ${suggestions.map(s => `<button class="chat-chip" onclick="sendSuggestion(this)">${s}</button>`).join('')}
+    </div>
+    <div class="chat-input-area">
+      <textarea class="chat-input" id="chatInput" placeholder="Ask about ${m.title}..." rows="1"
+        onkeydown="handleChatKey(event)" oninput="autoResizeInput(this)"></textarea>
+      <button class="chat-send" id="chatSendBtn" onclick="sendMessage()" ${isWaitingResponse ? 'disabled' : ''}>
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  `;
+
+  const msgsEl = document.getElementById('chatMessages');
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+function getSuggestions(m) {
+  return [
+    `Explain ${m.title}`,
+    'Walk through the code',
+    'Give me a quiz',
+    'Solve an easy problem'
+  ];
+}
+
+function sendSuggestion(el) {
+  const text = el.textContent;
+  const input = document.getElementById('chatInput');
+  if (input) input.value = text;
+  sendMessage();
+}
+
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResizeInput(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+function formatMarkdown(text) {
+  // Code blocks
+  text = text.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    return `<pre>${escHtml(code.trim())}</pre>`;
+  });
+  // Inline code
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Bold
+  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // Italic
+  text = text.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>');
+  // Bullet lists
+  text = text.replace(/^[\-\*] (.+)$/gm, '<li>$1</li>');
+  text = text.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+  // Clean up duplicate ul tags
+  text = text.replace(/<\/ul>\s*<ul>/g, '');
+  // Numbered lists
+  text = text.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+  // Line breaks
+  text = text.replace(/\n/g, '<br>');
+  return text;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text || isWaitingResponse) return;
+
+  chatHistory.push({ role: 'user', text });
+  input.value = '';
+  input.style.height = 'auto';
+  isWaitingResponse = true;
+
+  // Re-render with user message + typing indicator
+  renderChatMessages();
+  showTypingIndicator();
+
+  // Hide suggestions while waiting
+  const sugEl = document.getElementById('chatSuggestions');
+  if (sugEl) sugEl.style.display = 'none';
+
+  try {
+    const response = await callGeminiAPI(text);
+    chatHistory.push({ role: 'bot', text: response });
+  } catch (err) {
+    let errorMsg = 'Sorry, I encountered an error. ';
+    if (err.message.includes('API_KEY') || err.message.includes('401') || err.message.includes('403')) {
+      errorMsg += 'Your API key seems invalid. Click the 🔑 below to reset it.';
+      localStorage.removeItem(GEMINI_STORAGE_KEY);
+    } else {
+      errorMsg += err.message;
+    }
+    chatHistory.push({ role: 'bot', text: errorMsg });
+  }
+
+  isWaitingResponse = false;
+  renderChatMessages();
+}
+
+function showTypingIndicator() {
+  const msgsEl = document.getElementById('chatMessages');
+  if (!msgsEl) return;
+  const typing = document.createElement('div');
+  typing.className = 'chat-typing';
+  typing.id = 'typingIndicator';
+  typing.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  msgsEl.appendChild(typing);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+async function callGeminiAPI(userMessage) {
+  const apiKey = getApiKey();
+  const systemPrompt = buildSystemPrompt();
+
+  // Build conversation history for context
+  const contents = [];
+
+  // Add system instruction as first user-model exchange
+  contents.push({
+    role: 'user',
+    parts: [{ text: systemPrompt + '\n\nPlease acknowledge you understand the context and are ready to help.' }]
+  });
+  contents.push({
+    role: 'model',
+    parts: [{ text: 'I understand! I\'m ready to help you with your DSA studies. What would you like to know?' }]
+  });
+
+  // Add chat history
+  for (const msg of chatHistory) {
+    contents.push({
+      role: msg.role === 'user' ? 'user' : 'model',
+      parts: [{ text: msg.text }]
+    });
+  }
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents,
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048,
+          topP: 0.9,
+          topK: 40
+        },
+        safetySettings: [
+          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+        ]
+      })
+    }
+  );
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData?.error?.message || `HTTP ${response.status}`);
+  }
+
+  const data = await response.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('No response generated. Please try again.');
+  return text;
+}
+
+// Update chat context when navigating modules
+const originalGoTo = goTo;
+goTo = function(pi, wi) {
+  originalGoTo(pi, wi);
+  updateChatContext();
+  // Reset chat if topic changed significantly
+  if (isChatOpen) {
+    chatHistory = [];
+    renderChatBody();
+  }
+};
+
+</script>
+</body>
+</html>
